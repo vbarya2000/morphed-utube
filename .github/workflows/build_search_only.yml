@@ -1,0 +1,36 @@
+name: Build search only
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - uses: burrunan/gradle-cache-action@v3
+
+      - run: chmod +x gradlew
+
+      - name: Build patches file
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: search-only-patches
+          path: patches/build/libs/*.mpp
+          if-no-files-found: error
