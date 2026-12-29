@@ -8,12 +8,15 @@
 package app.morphe.extension.youtube.patches;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -23,6 +26,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
@@ -33,7 +37,7 @@ import app.morphe.extension.youtube.settings.YouTubeActivityHook;
 import app.morphe.extension.youtube.shared.NavigationBar;
 
 /**
- * Replaces every feed (Home, Subscriptions, Shorts, Explore) with a single search bar.
+ * Replaces every feed (Home, Subscriptions, Shorts, Explore) with a search bar and a button for the watch history.
  * <p>
  * Tap the bar to search. Tap and hold it to open the settings, as the navigation bar is hidden.
  */
@@ -53,6 +57,7 @@ public final class SearchOnlyHome {
     ));
 
     private static final String SEARCH_HINT = "Search YouTube";
+    private static final String HISTORY_LABEL = "Watch history";
 
     /** Container of the feed below the toolbar. */
     private static final int CONTENTS_ID =
@@ -194,14 +199,50 @@ public final class SearchOnlyHome {
 
         FrameLayout screen = new FrameLayout(context);
         screen.setClickable(true); // Touches must not reach the feed.
-        FrameLayout.LayoutParams barParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56), Gravity.CENTER);
-        barParams.leftMargin = barParams.rightMargin = dp(context, 24);
-        screen.addView(searchBar, barParams);
+
+        TextView historyButton = new TextView(context);
+        historyButton.setText(HISTORY_LABEL);
+        historyButton.setTextColor((textColor & 0x00FFFFFF) | 0xB3000000);
+        historyButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        historyButton.setGravity(Gravity.CENTER);
+        historyButton.setPadding(dp(context, 24), 0, dp(context, 24), 0);
+        historyButton.setOnClickListener(v -> openHistory(v.getContext()));
+
+        LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(Gravity.CENTER_HORIZONTAL);
+        column.addView(searchBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56)));
+        LinearLayout.LayoutParams historyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 48));
+        historyParams.topMargin = dp(context, 16);
+        column.addView(historyButton, historyParams);
+
+        FrameLayout.LayoutParams columnParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        columnParams.leftMargin = columnParams.rightMargin = dp(context, 24);
+        screen.addView(column, columnParams);
 
         contents.addView(screen, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return screen;
+    }
+
+    /**
+     * Opens the watch history of YouTube.
+     */
+    private static void openHistory(Context context) {
+        try {
+            // YouTube ignores a link that is the same as the last one, so each link gets its own fragment.
+            Uri history = Uri.parse("https://www.youtube.com/feed/history").buildUpon()
+                    .fragment("search-only-" + UUID.randomUUID())
+                    .build();
+            context.startActivity(new Intent(Intent.ACTION_VIEW, history)
+                    .setPackage(context.getPackageName())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception ex) {
+            Logger.printException(() -> "openHistory failure", ex);
+        }
     }
 
     private static int dp(Context context, int value) {

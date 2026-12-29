@@ -11,6 +11,9 @@ License: GPLv3, see `LICENSE` and `NOTICE`.
 - Shorts are hidden in search results and on channels. A Short that is opened from a link uses the normal player.
 - Related videos, end screen suggestions and autoplay of suggested videos are off.
 - Ads are hidden, as in the original.
+- A **Watch history** button is below the search bar. Sign in to see your history.
+- Videos start in 480p on Wi-Fi and mobile data.
+- In a fullscreen video, swipe up or down on the left or right side to change the volume.
 
 Tap the search bar to search. **Tap and hold it to open the settings.**
 
@@ -40,5 +43,6 @@ On a computer with JDK 21, JDK 17 and the Android SDK, this does the same: `./gr
 | `extensions/youtube/.../patches/SearchOnlyHome.java` | New: the search bar screen |
 | `patches/.../youtube/misc/searchonly/SearchOnlyPatch.kt` | New: adds the screen to YouTube |
 | `extensions/youtube/.../settings/Settings.java` | Different default settings |
+| `extensions/shared-youtube/.../settings/SharedYouTubeSettings.java` | Default video quality of 480p |
 | `patches/build.gradle.kts` | Different name of the patches |
 | `.github/workflows/build_search_only.yml` | New: builds the patches on GitHub |
